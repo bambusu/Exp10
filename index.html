@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Official Admin Panel</title>
+<style>
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #0b0b0b;
+    color: white;
+}
+header {
+    background: #111;
+    padding: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+button {
+    background: crimson;
+    border: none;
+    padding: 8px 12px;
+    color: white;
+    cursor: pointer;
+}
+button:hover { opacity: 0.8; }
+
+#login, #panel { padding: 20px; }
+.hidden { display: none; }
+
+.card {
+    background: #161616;
+    padding: 15px;
+    margin: 10px 0;
+}
+input {
+    padding: 6px;
+    margin: 5px 0;
+    width: 100%;
+}
+</style>
+</head>
+<body>
+
+<header>
+    <div id="roleText"></div>
+    <button id="addAdminBtn" class="hidden">ADD ADMIN</button>
+</header>
+
+<div id="login">
+    <h2>Login</h2>
+    <input id="loginUser" placeholder="Username">
+    <input id="loginPass" type="password" placeholder="Password">
+    <button onclick="login()">Login</button>
+</div>
+
+<div id="panel" class="hidden">
+
+    <div class="card">
+        <h3>Player Level</h3>
+        <p id="playerLevelText"></p>
+    </div>
+
+    <div class="card" id="adminTools" class="hidden">
+        <h3>Admin Tools</h3>
+        <input id="setLevelUser" placeholder="Player username">
+        <input id="setLevelValue" type="number" placeholder="Set level">
+        <button onclick="setLevel()">Set Level</button>
+
+        <input id="rewardUser" placeholder="Player username">
+        <input id="rewardText" placeholder="Reward">
+        <button onclick="giveReward()">Give Reward</button>
+    </div>
+
+    <div class="card">
+        <h3>Rewards</h3>
+        <ul id="rewardList"></ul>
+    </div>
+
+</div>
+
+<script>
+let users = JSON.parse(localStorage.getItem("users")) || {
+    owner: { pass: "owner123", role: "owner", level: 1, rewards: [] }
+};
+
+let currentUser = null;
+
+// AUTO LEVEL SYSTEM
+function autoLevel(user) {
+    if (!user.level) user.level = 1;
+}
+
+function login() {
+    const u = loginUser.value;
+    const p = loginPass.value;
+
+    if (!users[u] || users[u].pass !== p) {
+        alert("Wrong login");
+        return;
+    }
+
+    currentUser = u;
+    autoLevel(users[u]);
+
+    loginDiv(false);
+    loadPanel();
+}
+
+function loginDiv(show) {
+    document.getElementById("login").classList.toggle("hidden", !show);
+    document.getElementById("panel").classList.toggle("hidden", show);
+}
+
+function loadPanel() {
+    const user = users[currentUser];
+    roleText.innerText = "Logged as: " + user.role.toUpperCase();
+
+    if (user.role === "owner") {
+        addAdminBtn.classList.remove("hidden");
+        adminTools.style.display = "block";
+    } else if (user.role === "admin") {
+        adminTools.style.display = "block";
+    } else {
+        adminTools.style.display = "none";
+    }
+
+    playerLevelText.innerText = "Your level is: " + user.level;
+    loadRewards();
+}
+
+addAdminBtn.onclick = () => {
+    const u = prompt("Admin username");
+    const p = prompt("Password");
+
+    if (!u || !p) return;
+
+    users[u] = { pass: p, role: "admin", level: 1, rewards: [] };
+    save();
+    alert("Admin added");
+};
+
+function setLevel() {
+    const u = setLevelUser.value;
+    const v = parseInt(setLevelValue.value);
+
+    if (!users[u]) return alert("User not found");
+    users[u].level = v;
+    save();
+    alert("Level set");
+}
+
+function giveReward() {
+    const u = rewardUser.value;
+    const r = rewardText.value;
+
+    if (!users[u]) return alert("User not found");
+    users[u].rewards.push(r);
+    save();
+    alert("Reward added");
+}
+
+function loadRewards() {
+    const list = rewardList;
+    list.innerHTML = "";
+    users[currentUser].rewards.forEach(r => {
+        const li = document.createElement("li");
+        li.innerText = r;
+        list.appendChild(li);
+    });
+}
+
+function save() {
+    localStorage.setItem("users", JSON.stringify(users));
+}
+
+loginDiv(true);
+</script>
+
+</body>
+</html>
